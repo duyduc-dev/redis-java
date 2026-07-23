@@ -16,6 +16,22 @@ import lombok.RequiredArgsConstructor;
 public class Client {
     public int id;
     private Socket socket;
-    private InputStream inputStream;
-    private OutputStream outputStream;
+    
+    public InputStream getInputStream() {
+        try {
+            return socket.getInputStream();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public OutputStream getOutputStream() {
+        try {
+            return socket.getOutputStream();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
 }

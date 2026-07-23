@@ -1,5 +1,0 @@
-com/duck/redis/InMemoryKeyValueStore.class
-com/duck/redis/RedisServer.class
-com/duck/redis/App.class
-com/duck/redis/KeyValueStore.class
-com/duck/redis/CommandHandler.class

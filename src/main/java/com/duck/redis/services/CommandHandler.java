@@ -1,9 +1,11 @@
 package com.duck.redis.services;
 
-import java.nio.charset.StandardCharsets;
+import java.util.logging.Logger;
 
 import org.springframework.stereotype.Service;
 
+import com.duck.redis.models.Client;
+import com.duck.redis.models.ValueStore;
 import com.duck.redis.repos.KeyValueStore;
 
 import lombok.RequiredArgsConstructor;
@@ -11,35 +13,62 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class CommandHandler {
+    private final RespSerializer respSerializer;
+
+    private static final Logger logger = Logger.getLogger(CommandHandler.class.getName());
 
     private final KeyValueStore store;
 
-    public byte[] handle(String command) {
-        if (command.startsWith("PING")) {
-            return encodeResponseString("PONG");
+    public void handle(String[] command, Client client) {
+        byte[] response = null;
+        logger.info("Received command: " + String.join(" ", command) + " from client ID: " + client.getId());
+        switch (command[0]) {
+            case "PING":
+                response = ping();
+                break;
+            case "ECHO":
+                response = echo(command);
+                break;
+            case "SET":
+                response = set(command);
+                break;
+            case "GET":
+                response = get(command);
+                break;
         }
 
-        if (command.startsWith("ECHO")) {
-            return encodeResponseString(command.substring(5));
+        if (response != null) {
+            try {
+                client.getOutputStream().write(response);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
-
-        if (command.startsWith("SET")) {
-            String arguments = command.substring(4);
-            String key = arguments.split(" ")[0];
-            String value = arguments.substring(key.length() + 1);
-            store.set(key, value);
-            return encodeResponseString("OK");
-        }
-
-        if (command.startsWith("GET")) {
-            String key = command.substring(4).trim();
-            return encodeResponseString(store.get(key));
-        }
-
-        return new byte[0];
     }
 
-    private byte[] encodeResponseString(String response) {
-        return ("+" + response + "\r\n").getBytes(StandardCharsets.UTF_8);
+    private byte[] ping() {
+        return respSerializer.serializeSimpleString("PONG");
     }
+
+    private byte[] echo(String[] command) {
+        return respSerializer.serializeBulkString(command[1]);
+    }
+
+    private byte[] set(String[] command) {
+        String key = command[1];
+        String value = command[2];
+        long ttl = Long.parseLong(command[4]);
+        logger.info("Setting key: " + key + " with value: " + value + " and TTL: " + ttl);
+        store.set(key, value, ttl);
+        return respSerializer.serializeSimpleString("OK");
+    }
+
+    private byte[] get(String[] command) {
+        var value = store.get(command[1]);
+        if (value == null) {
+            return respSerializer.serializeNullBulkString();
+        }
+        return respSerializer.serializeBulkString(value);
+    }
+
 }
