@@ -40,7 +40,7 @@ public class InMemoryKeyValueStore implements KeyValueStore {
         var cache = ValueStore.builder()
                 .value(value)
                 .createdAt(LocalDateTime.now())
-                .expiresAt(LocalDateTime.now().plusSeconds(ttl))
+                .expiresAt(LocalDateTime.now().plus(ttl, java.time.temporal.ChronoUnit.MILLIS))
                 .build();
 
         values.put(key, cache);

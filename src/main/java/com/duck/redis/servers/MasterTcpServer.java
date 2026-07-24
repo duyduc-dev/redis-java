@@ -8,31 +8,37 @@ import java.net.Socket;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.logging.Logger;
 
 import org.springframework.stereotype.Component;
 
+import com.duck.redis.configs.ConnectionPool;
+import com.duck.redis.configs.RedisConfig;
 import com.duck.redis.models.Client;
 import com.duck.redis.services.CommandHandler;
 import com.duck.redis.services.RespSerializer;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 @RequiredArgsConstructor
-public class TcpServer {
-    private static final Logger logger = Logger.getLogger(TcpServer.class.getName());
+public class MasterTcpServer {
 
     private final RespSerializer respSerializer;
     private final CommandHandler commandHandler;
+    private final RedisConfig redisConfig;
+    private final ConnectionPool connectionPool;
 
-    public void start(int port) {
-        logger.info("Listening on port " + port);
+    public void start() {
+        int port = redisConfig.getPort();
+        log.info("Listening on port " + port);
 
         try (ServerSocket serverSocket = new ServerSocket(port)) {
             serverSocket.setReuseAddress(true);
             int id = 0;
             while (true) {
+                log.info("Accepted client with id " + id);
                 Socket clientSocket = serverSocket.accept();
                 Client client = Client.builder()
                         .socket(clientSocket)
@@ -41,11 +47,12 @@ public class TcpServer {
                 CompletableFuture.runAsync(() -> handleClient(client));
             }
         } catch (IOException e) {
-            logger.severe("IOException: " + e.getMessage());
+            log.error("IOException: " + e.getMessage());
         }
     }
 
     private void handleClient(Client client) {
+        connectionPool.addClient(client);
         try (Socket clientSocket = client.getSocket();
                 InputStream inputStream = client.getInputStream();
                 OutputStream outputStream = client.getOutputStream()) {
@@ -62,8 +69,11 @@ public class TcpServer {
             }
 
         } catch (IOException e) {
-            logger.warning("Error: " + e.getMessage());
+            log.warn("Error: " + e.getMessage());
             throw new RuntimeException(e);
+        } finally {
+            connectionPool.removeClient(client);
+            connectionPool.removeSlave(client);
         }
     }
 }
