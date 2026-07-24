@@ -15,6 +15,9 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 public class CommandHandler {
+
+    private static final String emptyRbdFile = "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog==";
+
     private final RespSerializer respSerializer;
     private final KeyValueStore store;
     private final RedisConfig redisConfig;
@@ -63,9 +66,10 @@ public class CommandHandler {
         String replIdMaster = command[1];
         String replOffsetStr = command[2];
 
-        if(replIdMaster.equals("?") && replOffsetStr.equals("-1")) {
+        if (replIdMaster.equals("?") && replOffsetStr.equals("-1")) {
             // Full resynchronization
-            return respSerializer.serializeSimpleString("FULLRESYNC " + redisConfig.getMasterReplId() + " " + redisConfig.getMasterReplOffset());
+            return respSerializer.serializeSimpleString(
+                    "FULLRESYNC " + redisConfig.getMasterReplId() + " " + redisConfig.getMasterReplOffset());
         }
 
         return respSerializer.serializeError("ERR: Operation not supported for PSYNC with given parameters.");
