@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 public class Client {
     public int id;
     private Socket socket;
-    
+
     public InputStream getInputStream() {
         try {
             return socket.getInputStream();
@@ -32,6 +32,14 @@ public class Client {
         } catch (Exception e) {
             e.printStackTrace();
             return null;
+        }
+    }
+
+    public void sendResponse(byte[]... response) throws Exception {
+        for (byte[] r : response) {
+            if (r != null) {
+                getOutputStream().write(r);
+            }
         }
     }
 }

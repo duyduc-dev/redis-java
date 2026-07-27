@@ -30,6 +30,7 @@ public class SlaveTcpServer {
 
     public void start() {
         int port = redisConfig.getPort();
+        log.info("You are running on Slave server");
         log.info("Listening on port " + port);
 
         try (ServerSocket serverSocket = new ServerSocket(port)) {
