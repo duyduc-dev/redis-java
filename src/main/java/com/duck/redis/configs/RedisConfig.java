@@ -10,7 +10,7 @@ import lombok.Data;
 @Component
 public class RedisConfig {
 
-    private String role = "master";
+    private Role role = Role.MASTER;
     private int port = 6379;
 
     private String masterHost;
@@ -30,10 +30,15 @@ public class RedisConfig {
     }
 
     public boolean isMaster() {
-        return "master".equalsIgnoreCase(role);
+        return Role.MASTER.equals(role);
     }
 
     public boolean isSlave() {
-        return "slave".equalsIgnoreCase(role);
+        return Role.SLAVE.equals(role);
+    }
+
+    public enum Role {
+        MASTER, 
+        SLAVE
     }
 }

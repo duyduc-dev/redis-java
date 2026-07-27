@@ -8,11 +8,13 @@ import com.duck.redis.configs.RedisConfig;
 import com.duck.redis.servers.MasterTcpServer;
 import com.duck.redis.servers.SlaveTcpServer;
 
+import lombok.extern.slf4j.Slf4j;
+
 @SpringBootApplication
+@Slf4j
 public class App {
 
     private static final int DEFAULT_PORT = 6379;
-    private static final String DEFAULT_ROLE = "master";
 
     public static void main(String[] args) {
         ConfigurableApplicationContext context = SpringApplication.run(App.class, args);
@@ -23,7 +25,7 @@ public class App {
 
         parseArgs(args, redisConfig);
 
-        if (redisConfig.getRole().equalsIgnoreCase("master")) {
+        if (redisConfig.isMaster()) {
             masterTcpServer.start();
         } else {
             slaveTcpServer.start();
@@ -32,7 +34,7 @@ public class App {
 
     private static void parseArgs(String[] args, RedisConfig redisConfig) {
         redisConfig.setPort(DEFAULT_PORT);
-        redisConfig.setRole(DEFAULT_ROLE);
+        redisConfig.setRole(RedisConfig.Role.MASTER);
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -57,9 +59,8 @@ public class App {
                         }
 
                         redisConfig.setMasterHost(parts[0]);
-                        redisConfig.setMasterPort(
-                                parsePort(parts[1], DEFAULT_PORT));
-                        redisConfig.setRole("slave");
+                        redisConfig.setMasterPort(parsePort(parts[1], DEFAULT_PORT));
+                        redisConfig.setRole(RedisConfig.Role.SLAVE);
                     }
                 }
 
